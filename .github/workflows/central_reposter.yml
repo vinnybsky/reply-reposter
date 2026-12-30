@@ -1,0 +1,70 @@
+name: EyesCandy Central Reposter
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: eyescandy-central-reposter
+  cancel-in-progress: false
+
+jobs:
+  repost:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install atproto
+
+      - name: Run central reposter
+        env:
+          EYESCANDY_USERNAME: ${{ secrets.EYESCANDY_USERNAME }}
+          EYESCANDY_PASSWORD: ${{ secrets.EYESCANDY_PASSWORD }}
+
+          BLONDE_USERNAME: ${{ secrets.BLONDE_USERNAME }}
+          BLONDE_PASSWORD: ${{ secrets.BLONDE_PASSWORD }}
+
+          REDHEAD_USERNAME: ${{ secrets.REDHEAD_USERNAME }}
+          REDHEAD_PASSWORD: ${{ secrets.REDHEAD_PASSWORD }}
+
+          SAPPHIC_USERNAME: ${{ secrets.SAPPHIC_USERNAME }}
+          SAPPHIC_PASSWORD: ${{ secrets.SAPPHIC_PASSWORD }}
+
+          HOTTIES_USERNAME: ${{ secrets.HOTTIES_USERNAME }}
+          HOTTIES_PASSWORD: ${{ secrets.HOTTIES_PASSWORD }}
+
+          BOOTY_USERNAME: ${{ secrets.BOOTY_USERNAME }}
+          BOOTY_PASSWORD: ${{ secrets.BOOTY_PASSWORD }}
+
+          BLACKANDWHITES_USERNAME: ${{ secrets.BLACKANDWHITES_USERNAME }}
+          BLACKANDWHITES_PASSWORD: ${{ secrets.BLACKANDWHITES_PASSWORD }}
+        run: python central_reposter.py
+
+      - name: Commit state file
+        run: |
+          if [ -f state.json ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add state.json
+            if ! git diff --cached --quiet; then
+              git commit -m "Update central reposter state"
+              git push
+            else
+              echo "No state changes to commit."
+            fi
+          fi
